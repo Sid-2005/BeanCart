@@ -1,5 +1,10 @@
 .idea
 
+# Environment variables
+.env
+.env.*
+!.env.example
+
 # Spring Boot / Maven (applies to all backend services)
 HELP.md
 target/
