@@ -47,7 +47,7 @@ public class SecurifyConfig {
         http.csrf(customizer -> customizer.disable());
         http.authorizeHttpRequests(
                 request -> request
-                        .requestMatchers("/api/auth/register", "/api/auth/login", "/register", "/login").permitAll()
+                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/adminLogin", "/register", "/login").permitAll()
                         .anyRequest().authenticated());
 
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

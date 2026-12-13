@@ -5,6 +5,7 @@ import com.beancart.authservice.constants.Role;
 import com.beancart.authservice.dto.LoginRequest;
 import com.beancart.authservice.dto.RegisterRequest;
 import com.beancart.authservice.model.MyUser;
+import com.beancart.authservice.model.MyUserDetails;
 import com.beancart.authservice.service.JwtService;
 import com.beancart.authservice.service.MyUserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,21 +39,35 @@ public class AuthController {
 
     @PostMapping("login")
     public ResponseEntity<String> loginUser(@RequestBody LoginRequest request) {
-
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getEmail(),
-                        request.getPasswordHash()
-                )
-        );
-
-        if (authentication.isAuthenticated()) {
-            return new ResponseEntity<>(jwtService.generateToken(request.getEmail(), Role.USER), HttpStatus.OK);
-        }
-        return ResponseEntity.status(401).body("Invalid credentials");
+        return authenticate(request, false);
     }
 
-    //Also create Login for Admin Access
+    @PostMapping("adminLogin")
+    public ResponseEntity<String> loginAdmin(@RequestBody LoginRequest request) {
+        return authenticate(request, true);
+    }
+
+    private ResponseEntity<String> authenticate(LoginRequest request, boolean adminOnly) {
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            request.getEmail(),
+                            request.getPasswordHash()
+                    )
+            );
+
+            if (authentication.isAuthenticated() && authentication.getPrincipal() instanceof MyUserDetails principal) {
+                Role userRole = principal.getUser().getRole();
+                if (adminOnly && userRole != Role.ADMIN) {
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied: Admins only");
+                }
+                return new ResponseEntity<>(jwtService.generateToken(request.getEmail(), userRole), HttpStatus.OK);
+            }
+        } catch (AuthenticationException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
+    }
 
     @PostMapping("register")
     public ResponseEntity<String> registerUser(@RequestBody RegisterRequest request) {
