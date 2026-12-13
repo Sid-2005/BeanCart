@@ -1,7 +1,11 @@
 package com.beancart.authservice.controller;
 
+
+import com.beancart.authservice.constants.Role;
 import com.beancart.authservice.dto.LoginRequest;
+import com.beancart.authservice.dto.RegisterRequest;
 import com.beancart.authservice.model.MyUser;
+import com.beancart.authservice.service.JwtService;
 import com.beancart.authservice.service.MyUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -19,6 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("api/auth")
 public class AuthController {
 
+    @Autowired
+    private JwtService jwtService;
 
     @Autowired
     private MyUserService service;
@@ -30,7 +36,7 @@ public class AuthController {
 
 
     @PostMapping("login")
-    public ResponseEntity<String> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<String> loginUser(@RequestBody LoginRequest request) {
 
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
@@ -40,15 +46,20 @@ public class AuthController {
         );
 
         if (authentication.isAuthenticated()) {
-            return new ResponseEntity<>("Login successful", HttpStatus.OK);
+            return new ResponseEntity<>(jwtService.generateToken(request.getEmail(), Role.USER), HttpStatus.OK);
         }
         return ResponseEntity.status(401).body("Invalid credentials");
     }
 
+    //Also create Login for Admin Access
+
     @PostMapping("register")
-    public MyUser registerUser(@RequestBody MyUser user) {
-        user.setPasswordHash(encoder.encode(user.getPasswordHash()));
-        return service.addUser(user);
+    public ResponseEntity<String> registerUser(@RequestBody RegisterRequest request) {
+
+        request.setPasswordHash(encoder.encode(request.getPasswordHash()));
+        MyUser user = new MyUser(request);
+        service.addUser(user);
+        return new ResponseEntity<>("User Registered",HttpStatus.CREATED);
     }
 
 
