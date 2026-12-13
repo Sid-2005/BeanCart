@@ -4,6 +4,7 @@ package com.beancart.authservice.controller;
 import com.beancart.authservice.constants.Role;
 import com.beancart.authservice.dto.LoginRequest;
 import com.beancart.authservice.dto.RegisterRequest;
+import com.beancart.authservice.exception.DataEmptyOrNull;
 import com.beancart.authservice.model.MyUser;
 import com.beancart.authservice.model.MyUserDetails;
 import com.beancart.authservice.service.JwtService;
@@ -48,6 +49,14 @@ public class AuthController {
     }
 
     private ResponseEntity<String> authenticate(LoginRequest request, boolean adminOnly) {
+
+        if (request == null
+                || isBlank(request.getEmail())
+                || isBlank(request.getPasswordHash())
+           ) {
+            throw new DataEmptyOrNull("Data is empty or Null");
+        }
+
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
@@ -71,11 +80,22 @@ public class AuthController {
 
     @PostMapping("register")
     public ResponseEntity<String> registerUser(@RequestBody RegisterRequest request) {
+        if (request == null
+                || isBlank(request.getUsername())
+                || isBlank(request.getEmail())
+                || isBlank(request.getPasswordHash())
+                || isBlank(request.getPhone())) {
+            throw new DataEmptyOrNull("Data is empty or Null");
+        }
 
         request.setPasswordHash(encoder.encode(request.getPasswordHash()));
         MyUser user = new MyUser(request);
-        service.addUser(user);
-        return new ResponseEntity<>("User Registered",HttpStatus.CREATED);
+        service.register(user);
+        return new ResponseEntity<>("User Registered", HttpStatus.CREATED);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
 
